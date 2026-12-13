@@ -26,13 +26,23 @@ def transcript(messages: list[dict]) -> str:
 
 
 def compact(messages: list[dict], llm: LLM, *, budget: int, keep_last: int = 6) -> list[dict]:
-    # MISSION 5b:
-    #   1. under budget (estimate_tokens) -> return messages unchanged
-    #   2. cut = len(messages) - keep_last, moved back until messages[cut] is a "user" message
-    #      (so a tool call is never separated from its result)
-    #   3. ask the model for a summary of messages[1:cut]:
-    #        llm.chat([{"role": "system", "content": SUMMARY_PROMPT},
-    #                  {"role": "user", "content": transcript(old)}])
-    #      (if the system message already has a MARKER, include that earlier summary too)
-    #   4. return [system message + MARKER + summary] + messages[cut:]
-    raise NotImplementedError("mission 5: compact")
+    if estimate_tokens(messages) <= budget:
+        return messages
+
+    # Cut only at a user message, so a tool call is never separated from its result.
+    cut = len(messages) - keep_last
+    while cut > 1 and messages[cut]["role"] != "user":
+        cut -= 1
+    if cut <= 1:
+        return messages
+
+    system, old, recent = messages[0], messages[1:cut], messages[cut:]
+    # A summary from an earlier compaction is folded into the new one.
+    base, _, earlier = system["content"].partition(MARKER)
+    text = (f"(earlier summary)\n{earlier}\n" if earlier else "") + transcript(old)
+    summary = llm.chat([
+        {"role": "system", "content": SUMMARY_PROMPT},
+        {"role": "user", "content": text},
+    ])["content"]
+
+    return [{"role": "system", "content": base + MARKER + summary}] + recent

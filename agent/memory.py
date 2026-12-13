@@ -13,14 +13,17 @@ PATH = RUNTIME / "memory.json"
 
 
 def load() -> list[str]:
-    # MISSION 5a: read PATH (JSON {"facts": [...]}) and return the facts; no file yet -> []
-    raise NotImplementedError("mission 5: memory.load")
+    if not PATH.exists():
+        return []
+    return json.loads(PATH.read_text(encoding="utf-8"))["facts"]
 
 
 def save(fact: str) -> None:
-    # MISSION 5a: add the fact (no duplicates) and write {"facts": [...]} to PATH.
-    # Create the RUNTIME folder first if it does not exist.
-    raise NotImplementedError("mission 5: memory.save")
+    facts = load()
+    if fact not in facts:
+        facts.append(fact)
+    RUNTIME.mkdir(exist_ok=True)
+    PATH.write_text(json.dumps({"facts": facts}, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def clear() -> None:
