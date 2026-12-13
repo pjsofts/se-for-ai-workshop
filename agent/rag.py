@@ -34,10 +34,12 @@ def load_docs() -> list[dict]:
 def search(query: str, k: int = 2) -> list[dict]:
     """Score every document by how many query words it contains (a word in the
     title counts double), and return the best k with their source file."""
-    # MISSION 4:
-    #   q = set(tokenize(query))
-    #   for each doc in load_docs(): score = how often the query words appear in doc["tokens"]
-    #                                        + 2 for each query word in the title
-    #   keep docs with score > 0, sort best first, return the top k as
-    #   {"source": ..., "title": ..., "text": first 600 characters}
-    raise NotImplementedError("mission 4: search")
+    q = set(tokenize(query))
+    scored = []
+    for doc in load_docs():
+        title_words = set(tokenize(doc["title"]))
+        score = sum(doc["tokens"].count(w) for w in q) + 2 * len(q & title_words)
+        if score > 0:
+            scored.append((score, doc))
+    scored.sort(key=lambda pair: pair[0], reverse=True)
+    return [{"source": d["source"], "title": d["title"], "text": d["text"][:600]} for _, d in scored[:k]]
