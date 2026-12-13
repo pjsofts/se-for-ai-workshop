@@ -41,14 +41,15 @@ def search(query: str, top: int = 2) -> list[dict]:
     score = how many times the query's words appear in the article
           + 2 for each query word in the title
     """
-    # MISSION 4 (about 12 lines):
-    #   query_words = set(words(query))
-    #   for each article in load_articles():
-    #       article_words = words(article["text"]);  title_words = set(words(article["title"]))
-    #       score = how many times each query word is in article_words, added up
-    #             + 2 for each query word that is also in title_words
-    #       keep (score, article) if score > 0
-    #   sort best first; for the top ones return
-    #       {"source": ..., "title": ..., "text": the first 600 characters}
-    #   (nothing matched -> return an empty list)
-    raise NotImplementedError("mission 4: search")
+    query_words = set(words(query))
+    scored = []
+    for article in load_articles():
+        article_words = words(article["text"])
+        title_words = set(words(article["title"]))
+        score = sum(article_words.count(word) for word in query_words) + 2 * len(query_words & title_words)
+        if score > 0:
+            scored.append((score, article))
+
+    scored.sort(key=lambda pair: pair[0], reverse=True)
+    best = [article for score, article in scored[:top]]
+    return [{"source": a["source"], "title": a["title"], "text": a["text"][:600]} for a in best]
