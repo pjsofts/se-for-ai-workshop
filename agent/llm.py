@@ -29,21 +29,19 @@ def chat(messages: list[dict], tools: list[dict] | None = None) -> dict:
 
 def request_body(messages: list[dict], tools: list[dict] | None = None) -> dict:
     """The JSON we send to the model."""
-    # MISSION 1a (about 4 lines):
-    #   1. body = a dict with "model" (config.MODEL), "messages" and "temperature": 0
-    #   2. only if there are tools: add them as body["tools"]
-    #   3. return body
-    raise NotImplementedError("mission 1: request_body")
+    body = {"model": config.MODEL, "messages": messages, "temperature": 0}
+    if tools:
+        body["tools"] = tools
+    return body
 
 
 def reply_message(response: dict) -> dict:
     """Take the model's new message out of the JSON it sent back."""
-    # MISSION 1b (about 4 lines). Look at RESPONSE in tests/missions/test_m1_messages.py.
-    #   1. message = response["choices"][0]["message"]
-    #   2. reply = {"role": "assistant", "content": message.get("content")}
-    #   3. only if the message has "tool_calls": copy them into reply (mission 3 needs them)
-    #   4. return reply
-    raise NotImplementedError("mission 1: reply_message")
+    message = response["choices"][0]["message"]
+    reply = {"role": "assistant", "content": message.get("content")}
+    if message.get("tool_calls"):
+        reply["tool_calls"] = message["tool_calls"]
+    return reply
 
 
 def post_json(url: str, body: dict) -> dict:

@@ -12,9 +12,7 @@ from agent import llm
 
 def chat_once(messages: list[dict], user_text: str) -> str:
     """One chat turn, no tools: add the user's message, send everything, keep the reply."""
-    # MISSION 1c (4 lines):
-    #   1. add {"role": "user", "content": user_text} to messages
-    #   2. reply = llm.chat(messages)
-    #   3. add the reply to messages
-    #   4. return the reply's "content"
-    raise NotImplementedError("mission 1: chat_once")
+    messages.append({"role": "user", "content": user_text})
+    reply = llm.chat(messages)
+    messages.append(reply)
+    return reply["content"]
