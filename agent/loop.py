@@ -26,16 +26,31 @@ def ask_in_terminal(name: str, arguments: str) -> bool:
 
 def run_turn(conv: Conversation, llm: LLM, text: str, *, approve: Approve = ask_in_terminal,
              max_steps: int = 6, budget: int | None = None, log=print) -> str:
-    # MISSION 3: the agent loop.
-    #   add the user's message to conv
-    #   repeat at most max_steps times:
-    #     (mission 5) if budget: compact the messages
-    #     reply = llm.chat(conv.messages, tools=SCHEMAS); add it to conv
-    #     no reply["tool_calls"]?  -> return reply["content"]   (the answer)
-    #     for each call in reply["tool_calls"]:
-    #       name in NEEDS_APPROVAL and approve(name, args) is False -> result = '{"denied": "..."}'
-    #       otherwise result = execute(call)
-    #       log(...) the call and the result, so you can watch the agent think
-    #       add {"role": "tool", "tool_call_id": call["id"], "content": result}
-    #   out of steps -> return "(stopped after N steps without a final answer)"
-    raise NotImplementedError("mission 3: run_turn")
+    conv.add({"role": "user", "content": text})
+
+    for step in range(max_steps):
+        if budget:
+            try:
+                conv.messages = compaction.compact(conv.messages, llm, budget=budget)
+            except NotImplementedError:
+                pass  # compaction arrives in mission 5
+
+        reply = llm.chat(conv.messages, tools=SCHEMAS)
+        conv.add(reply)
+
+        calls = reply.get("tool_calls")
+        if not calls:
+            return reply["content"]
+
+        for call in calls:
+            name, args = call["function"]["name"], call["function"]["arguments"]
+            log(f"  [step {step + 1}] tool: {name}({args})")
+            if name in NEEDS_APPROVAL and not approve(name, args):
+                result = '{"denied": "the user did not approve this action"}'
+            else:
+                result = execute(call)
+            log(f"  [step {step + 1}] result: {result[:160]}")
+            # Every tool call must get exactly one answer, matched by its id.
+            conv.add({"role": "tool", "tool_call_id": call["id"], "content": result})
+
+    return f"(stopped after {max_steps} steps without a final answer)"
