@@ -89,12 +89,53 @@ TOOLS = [
             },
         },
     },
-    # MISSION 2a: write the schemas for list_packages, buy_package, search_help and remember.
-    # Copy the two examples above. A good description says WHEN the model should use the tool.
-    #   list_packages: no arguments
-    #   buy_package:   one required string, "package_id"
-    #   search_help:   one required string, "query"
-    #   remember:      one required string, "fact"
+    {
+        "type": "function",
+        "function": {
+            "name": "list_packages",
+            "description": "List the internet packages the customer can buy, with their id and price.",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "buy_package",
+            "description": "Buy an internet package with the customer's balance. "
+                           "Only use it when the customer asked to buy.",
+            "parameters": {
+                "type": "object",
+                "properties": {"package_id": {"type": "string", "description": "The package id, like W10"}},
+                "required": ["package_id"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "search_help",
+            "description": "Search the help articles (SIM, eSIM, PUK, roaming, payment...). "
+                           "Use it for 'how do I' questions.",
+            "parameters": {
+                "type": "object",
+                "properties": {"query": {"type": "string", "description": "What to search for"}},
+                "required": ["query"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "remember",
+            "description": "Save a fact about the customer for future conversations, "
+                           "like a preference they told you.",
+            "parameters": {
+                "type": "object",
+                "properties": {"fact": {"type": "string", "description": "The fact, in one short sentence"}},
+                "required": ["fact"],
+            },
+        },
+    },
 ]
 
 # ----------------------------------------------------------------------------
@@ -120,15 +161,15 @@ def execute(call: dict) -> str:
     Errors go back to the model as data, not as a crash. The model can read
     "unknown tool" or "bad arguments", then try again or explain.
     """
-    # MISSION 2b (about 10 lines). A call looks like this:
-    #   {"id": "call_1", "type": "function", "function": {"name": "check_outage", "arguments": "{\"city\": \"Tehran\"}"}}
-    #
-    #   1. name = call["function"]["name"]
-    #      a name that is not in FUNCTIONS -> return json.dumps({"error": f"unknown tool {name}"})
-    #   2. arguments = json.loads(call["function"]["arguments"] or "{}")   (a string -> a dict)
-    #   3. result = FUNCTIONS[name](**arguments)
-    #      put steps 2 and 3 inside try:
-    #        except (TypeError, ValueError)  -> result = {"error": f"bad arguments for {name}: ..."}
-    #        except NotImplementedError      -> result = {"error": f"{name} is not built yet"}
-    #   4. return json.dumps(result, ensure_ascii=False)
-    raise NotImplementedError("mission 2: execute")
+    name = call["function"]["name"]
+    if name not in FUNCTIONS:
+        return json.dumps({"error": f"unknown tool {name}"})
+
+    try:
+        arguments = json.loads(call["function"]["arguments"] or "{}")
+        result = FUNCTIONS[name](**arguments)
+    except (TypeError, ValueError) as error:  # bad JSON, or wrong argument names
+        result = {"error": f"bad arguments for {name}: {error}"}
+    except NotImplementedError:
+        result = {"error": f"{name} is not built yet"}
+    return json.dumps(result, ensure_ascii=False)
