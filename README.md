@@ -13,22 +13,35 @@ In teams, you build a support agent for a (fictional) mobile operator in plain P
 | 5 | Memory, compaction | Storage, and a limited resource (the context window) | `agent/memory.py`, `agent/compaction.py` |
 | 6 | Evals | Testing something that isn't deterministic | `evals/run.py` |
 
-Only Python is needed. No git, no Docker, no API key: by default a **fake model** answers, offline, and even asks for tools like a real one.
+You need Python, git, VS Code and an account with an OpenAI-compatible provider (AvalAI or Liara). A **fake model** is built in too, so everything also works offline.
 
 ## Setup (before the workshop)
 
-1. Install Python 3.11 or newer, and VS Code.
-2. Download the project: on this page, green **Code** button, **Download ZIP**, then unzip it.
-3. In a terminal, inside the project folder:
+1. Install **Python 3.11+** (python.org; on Windows tick "Add python.exe to PATH"), **Git** (git-scm.com) and **VS Code** with the Python extension.
+2. Get the project and create a virtual environment:
    ```bash
+   git clone https://github.com/pjsofts/se-for-ai-workshop.git
+   cd se-for-ai-workshop
    python -m venv .venv
    # Windows:      .venv\Scripts\activate
    # macOS/Linux:  source .venv/bin/activate
    pip install -e ".[dev]"
    pytest
    ```
-   You should see `3 passed`. That's it.
-4. Optional, for a real model: copy `.env.example` to `.env` and set `LLM_PROVIDER=openai`, `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` (any OpenAI-compatible API).
+   You should see `3 passed`. (GitHub slow? Use the green **Code** button, **Download ZIP**, and continue from `cd`.)
+3. Make an API key on **AvalAI** (avalai.ir) or **Liara** (console.liara.ir, AI section), copy `.env.example` to `.env` and fill in:
+   ```
+   LLM_PROVIDER=openai
+   LLM_BASE_URL=https://api.avalai.ir/v1              # Liara: the base URL its console shows you
+   LLM_API_KEY=your-key
+   LLM_MODEL=gpt-4o-mini                              # Liara: openai/gpt-4o-mini
+   ```
+4. Try it:
+   ```bash
+   python scripts/raw_call.py      # a raw HTTP API call: see the request and the JSON response
+   python scripts/first_chat.py    # the same through the openai library
+   python scripts/check_setup.py   # checks everything; send a screenshot to the group
+   ```
 
 ## Running
 
@@ -41,7 +54,7 @@ python evals/run.py         # the scoreboard (mission 6)
 
 Each mission has its own check, for example `pytest tests/missions/test_m2_tools.py`.
 
-## Checkpoints (no git needed)
+## Checkpoints
 
 Fell behind? Download the finished state of any mission as a ZIP and keep going from there:
 
@@ -79,12 +92,12 @@ chat.py            the terminal chat
 
 ## راهنمای فارسی
 
-در این کارگاه، به صورت گروهی و با پایتون خالص (بدون Framework) یک Agent پشتیبانی برای یک اپراتور موبایل فرضی می‌سازید. فقط پایتون لازم است؛ git، Docker و کلید API لازم نیست. به‌طور پیش‌فرض یک مدل جعلی بدون اینترنت جواب می‌دهد.
+در این کارگاه، به صورت گروهی و با پایتون خالص (بدون Framework) یک Agent پشتیبانی برای یک اپراتور موبایل فرضی می‌سازید. به Python، Git، VS Code و یک حساب AvalAI یا لیارا نیاز دارید. یک مدل جعلی هم داخل پروژه هست تا بدون اینترنت هم بشود کار کرد.
 
 **پیش از کارگاه:**
 ۱. Python نسخه ۳.۱۱ یا بالاتر و VS Code را نصب کنید.
-۲. در همین صفحه دکمه سبز **Code** و بعد **Download ZIP** را بزنید و فایل را از حالت فشرده خارج کنید.
-۳. در ترمینال، داخل پوشه پروژه، دستورهای بخش Setup بالا را اجرا کنید. اگر `3 passed` را دیدید، آماده‌اید.
+۲. دستورهای بخش Setup بالا را به ترتیب اجرا کنید. اگر `3 passed` را دیدید، نصب درست است.
+۳. کلید API را از AvalAI یا لیارا بگیرید، فایل `.env` را پر کنید و `python scripts/check_setup.py` را اجرا کنید؛ از خروجی‌اش عکس بگیرید و در گروه بفرستید.
 
 **اگر عقب ماندید:** فایل ZIP مرحله مورد نظر را از جدول Checkpoints بالا دانلود کنید و از همان‌جا ادامه دهید.
 
