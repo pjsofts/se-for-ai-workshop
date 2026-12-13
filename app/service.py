@@ -15,7 +15,7 @@ from app.llm.errors import BudgetExceeded, LLMError
 from app.prompting import load_prompt
 from app.schemas import Ticket
 
-PROMPT = "triage.v1"
+PROMPT = "triage.v2"
 
 
 class TriageFailed(Exception):
@@ -47,6 +47,11 @@ def extract_json(raw: str) -> str:
 # In memory for the workshop; in production, a shared cache such as Redis.
 _cache: dict[tuple[str, str], Ticket] = {}
 _cache_lock = threading.Lock()
+
+
+def clear_cache() -> None:
+    with _cache_lock:
+        _cache.clear()
 
 
 def triage(text: str, llm: LLM, tries: int = 2) -> Ticket:

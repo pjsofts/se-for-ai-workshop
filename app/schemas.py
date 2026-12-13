@@ -15,6 +15,7 @@ class Ticket(BaseModel):
     category: Literal["billing", "network", "sim", "other"]
     urgency: Literal["low", "medium", "high"]
     summary: str = Field(max_length=200)
+    language: Literal["fa", "en"]
 
 
 class TriageRequest(BaseModel):
