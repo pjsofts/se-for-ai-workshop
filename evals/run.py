@@ -38,16 +38,29 @@ def tools_called(messages: list[dict]) -> list[dict]:
 
 def check(case: dict, messages: list[dict], answer: str) -> list[str]:
     """Return the problems found. An empty list means the case passed."""
-    # MISSION 6a (about 18 lines). Add a short text to problems for each check that fails:
-    #   calls = tools_called(messages);  names = [call["name"] for call in calls]
-    #   1. case["tool"] is None   -> any tool call is a problem
-    #      otherwise              -> case["tool"] must be in names
-    #   2. the arguments of that call must match case.get("args", {})   (compare as lower-case strings)
-    #   3. no name in case.get("never", []) may be in names
-    #   4. case.get("answer_has") must be in the answer (ignore upper/lower case)
-    #   return problems
-    # MISSION 6b: add three cases of your own to evals/cases.jsonl. One should expect NO tool.
-    raise NotImplementedError("mission 6: check")
+    problems = []
+    calls = tools_called(messages)
+    names = [call["name"] for call in calls]
+
+    if case.get("tool") is None:
+        if names:
+            problems.append(f"expected no tool, got {names}")
+    elif case["tool"] not in names:
+        problems.append(f"expected {case['tool']}, got {names or 'no tool'}")
+    else:
+        arguments = next(call["args"] for call in calls if call["name"] == case["tool"])
+        for key, expected in case.get("args", {}).items():
+            if str(arguments.get(key, "")).lower() != str(expected).lower():
+                problems.append(f"{case['tool']} got {key}={arguments.get(key)!r}, expected {expected!r}")
+
+    for name in case.get("never", []):
+        if name in names:
+            problems.append(f"must not call {name}")
+
+    expected_text = case.get("answer_has")
+    if expected_text and expected_text.lower() not in (answer or "").lower():
+        problems.append(f"the answer does not contain {expected_text!r}")
+    return problems
 
 
 def run_case(case: dict) -> tuple[list[dict], str]:
