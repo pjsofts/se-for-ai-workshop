@@ -20,9 +20,7 @@ class Conversation:
 def chat_once(conv: Conversation, llm: LLM, text: str) -> str:
     """One plain chat turn, no tools: append the user's message, send the
     whole array, append the model's reply, return its text."""
-    # MISSION 1 (about 4 lines):
-    #   1. add {"role": "user", "content": text} to conv
-    #   2. reply = llm.chat(conv.messages)
-    #   3. add the reply to conv
-    #   4. return the reply's "content"
-    raise NotImplementedError("mission 1: chat_once")
+    conv.add({"role": "user", "content": text})
+    reply = llm.chat(conv.messages)
+    conv.add(reply)
+    return reply["content"]
