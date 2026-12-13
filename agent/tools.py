@@ -73,8 +73,18 @@ SCHEMAS = [
     _schema("get_plan", "Look up a customer's current plan, remaining data and balance by phone number.",
             {"phone": {"type": "string", "description": "Mobile number, 11 digits, starting with 09"}},
             ["phone"]),
-    # MISSION 2: write the schemas for check_outage, create_ticket, search_faq and save_memory,
-    # following the get_plan example above. A good description tells the model WHEN to use the tool.
+    _schema("check_outage", "Check whether there is a known network outage in a city.",
+            {"city": {"type": "string", "description": "City name in English, e.g. Tehran"}},
+            ["city"]),
+    _schema("create_ticket", "Open a support ticket for a problem the agent cannot solve. Needs approval.",
+            {"phone": {"type": "string"}, "summary": {"type": "string", "description": "One-line summary"}},
+            ["phone", "summary"]),
+    _schema("search_faq", "Search the operator's help articles (roaming, SIM, payment, porting...).",
+            {"query": {"type": "string"}},
+            ["query"]),
+    _schema("save_memory", "Remember a fact about the user for future conversations.",
+            {"fact": {"type": "string"}},
+            ["fact"]),
 ]
 
 # --------------------------------------------------------------------------
@@ -99,11 +109,14 @@ def execute(call: dict) -> str:
     Errors go back to the model as data, never as a crash: the model can read
     "unknown tool" or "bad arguments" and try again or explain.
     """
-    # MISSION 2:
-    #   1. name = call["function"]["name"]; unknown name -> return json.dumps({"error": "unknown tool ..."})
-    #   2. args = json.loads(call["function"]["arguments"])
-    #   3. result = FUNCTIONS[name](**args)
-    #      bad JSON or wrong arguments (json.JSONDecodeError, TypeError) -> {"error": "bad arguments ..."}
-    #      NotImplementedError -> {"error": "... not implemented yet"}
-    #   4. return json.dumps(result, ensure_ascii=False)
-    raise NotImplementedError("mission 2: execute")
+    name = call["function"]["name"]
+    if name not in FUNCTIONS:
+        return json.dumps({"error": f"unknown tool {name!r}"})
+    try:
+        args = json.loads(call["function"]["arguments"] or "{}")
+        result = FUNCTIONS[name](**args)
+    except (json.JSONDecodeError, TypeError) as e:
+        result = {"error": f"bad arguments for {name}: {e}"}
+    except NotImplementedError as e:
+        result = {"error": f"{name} is not implemented yet: {e}"}
+    return json.dumps(result, ensure_ascii=False)
