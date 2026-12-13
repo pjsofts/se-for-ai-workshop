@@ -6,10 +6,12 @@ with .complete(messages) -> str), which is what makes it testable.
 
 import json
 import re
+import threading
 
 from pydantic import ValidationError
 
 from app.llm.client import LLM
+from app.llm.errors import BudgetExceeded, LLMError
 from app.prompting import load_prompt
 from app.schemas import Ticket
 
@@ -40,13 +42,30 @@ def extract_json(raw: str) -> str:
     return raw[start : end + 1] if start != -1 and end > start else raw
 
 
+# Exact cache of VALIDATED answers only, keyed on prompt version + input.
+# A broken answer is never cached; a new prompt version never sees old answers.
+# In memory for the workshop; in production, a shared cache such as Redis.
+_cache: dict[tuple[str, str], Ticket] = {}
+_cache_lock = threading.Lock()
+
+
 def triage(text: str, llm: LLM, tries: int = 2) -> Ticket:
+    if (hit := _cache.get((PROMPT, text))) is not None:
+        return hit
     messages = build_messages(text)
     error = "no attempt made"
     for _ in range(tries):
-        raw = llm.complete(messages, prompt=PROMPT)
         try:
-            return Ticket.model_validate_json(extract_json(raw))
+            raw = llm.complete(messages, prompt=PROMPT)
+        except BudgetExceeded as e:
+            raise TriageFailed(text, f"too long: {e}") from e
+        except LLMError as e:
+            raise TriageFailed(text, f"model unavailable: {e}") from e
+        try:
+            ticket = Ticket.model_validate_json(extract_json(raw))
+            with _cache_lock:
+                _cache[(PROMPT, text)] = ticket
+            return ticket
         except ValidationError as err:
             error = str(err)
             messages = messages + [

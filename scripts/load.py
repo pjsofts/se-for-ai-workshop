@@ -11,6 +11,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from app import context
 from app.llm.client import build_client
 from app.service import TriageFailed, triage
 
@@ -25,8 +26,11 @@ llm = build_client()
 
 
 def one(i: int) -> str:
+    context.request_id.set(f"load-{i:03d}")
+    # A distinct text per request, so the cache does not hide the failures.
+    text = f"{texts[i % len(texts)]} (#{i})"
     try:
-        triage(texts[i % len(texts)], llm)
+        triage(text, llm)
         return "ok"
     except TriageFailed:
         return "triage_failed (clear failure)"
