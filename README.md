@@ -61,6 +61,7 @@ python chat.py --simple     # plain chat, no tools (mission 1)
 python scripts/raw_call.py  # see what an API call really is: the HTTP request and response
 python evals/run.py         # the scoreboard (mission 6)
 python -m coder             # project 2: the coding agent fixes a bug in a small example project
+python viz/server.py        # the visualizer: watch the agent run, line by line (see viz/README.md)
 ```
 
 Each mission has its own check, for example `pytest tests/missions/test_m2_tools.py`.
@@ -97,7 +98,8 @@ coder/             project 2: the mini coding agent
 prompts/           system prompts, versioned like code
 data/              fictional accounts, packages, outages and Persian help articles
 evals/             12 cases and the runner                      (mission 6)
-tests/             setup check, one check per mission, and the coding agent's checks
+tests/             setup check, one check per mission, the coding agent's and the visualizer's checks
+viz/               the visualizer for the projector
 docs/design.md     design-doc template for your own agent
 chat.py            the terminal chat
 ```

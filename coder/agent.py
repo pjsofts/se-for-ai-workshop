@@ -12,10 +12,11 @@ def new_conversation() -> list[dict]:
 
 
 def ask_user(name: str, arguments: str) -> bool:
+    """Show the new file to the person at the keyboard, and ask."""
     details = json.loads(arguments or "{}")
-    print(f"\n  The agent wants to run {name} on {details.get('path')}:")
-    print("  " + "\n  ".join(str(details.get("content", "")).splitlines()))
-    return input("  Allow? [y/N] ").strip().lower() in ("y", "yes")
+    preview = "\n".join("  " + line for line in str(details.get("content", "")).splitlines())
+    question = f"\n  The agent wants to run {name} on {details.get('path')}:\n{preview}\n  Allow? [y/N] "
+    return input(question).strip().lower() in ("y", "yes")
 
 
 def run_tool(call: dict, approve) -> str:
