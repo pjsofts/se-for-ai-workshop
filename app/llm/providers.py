@@ -103,7 +103,7 @@ _KEYWORDS = {
     "network": ["internet", "slow", "signal", "network", "coverage", "4g", "5g",
                 "اینترنت", "آنتن", "سرعت", "شبکه"],
 }
-_HIGH = ["urgent", "right now", "immediately", "not working", "blocked",
+_HIGH = ["urgent", "right now", "immediately", "not working", "stopped working", "blocked",
          "فوری", "کار نمی‌کند", "قطع"]
 _MEDIUM = ["slow", "twice", "refund", "charged", "کم شده", "بیشتر", "سرعت"]
 
