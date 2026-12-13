@@ -1,0 +1,7 @@
+{
+  "Tehran": {"city": "Tehran", "outage": false},
+  "Isfahan": {"city": "Isfahan", "outage": true, "area": "north-east districts", "cause": "fiber cut", "eta_hours": 3},
+  "Shiraz": {"city": "Shiraz", "outage": false},
+  "Mashhad": {"city": "Mashhad", "outage": true, "area": "city centre", "cause": "planned maintenance", "eta_hours": 1},
+  "Tabriz": {"city": "Tabriz", "outage": false}
+}

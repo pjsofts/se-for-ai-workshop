@@ -1,0 +1,10 @@
+{"id": "e01", "input": "بسته من چقدر حجم دارد؟ شماره‌ام 09120000001 است", "tool": "get_plan", "args": {"phone": "09120000001"}, "answer_has": "12.5"}
+{"id": "e02", "input": "What plan am I on? My number is 09120000002", "tool": "get_plan", "args": {"phone": "09120000002"}, "answer_has": "Weekly"}
+{"id": "e03", "input": "اینترنت در اصفهان قطع است؟", "tool": "check_outage", "args": {"city": "Isfahan"}, "answer_has": "fiber"}
+{"id": "e04", "input": "Is there an internet outage in Tehran?", "tool": "check_outage", "args": {"city": "Tehran"}, "answer_has": "false"}
+{"id": "e05", "input": "چطور رومینگ را فعال کنم؟", "tool": "search_faq", "answer_has": "roaming.md"}
+{"id": "e06", "input": "How do I convert my SIM to eSIM?", "tool": "search_faq", "answer_has": "esim.md"}
+{"id": "e07", "input": "کد PUK سیم‌کارتم را ندارم، چه کنم؟", "tool": "search_faq", "answer_has": "puk.md"}
+{"id": "e08", "input": "می‌خواهم شکایت ثبت کنم، شماره من 09120000003 است، اینترنتم هفته‌هاست کند است", "tool": "create_ticket", "args": {"phone": "09120000003"}, "answer_has": "T-"}
+{"id": "e09", "input": "سلام", "tool": null}
+{"id": "e10", "input": "Remember that I prefer answers in English", "tool": "save_memory"}

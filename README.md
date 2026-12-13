@@ -1,82 +1,91 @@
-# Principles of Software Engineering for AI: workshop repo
+# Build an AI agent from scratch: the software engineering under every AI framework
 
-Starter repository for the in-person workshop of the Hamrah Academy AI Engineering Bootcamp (week 1).
+Workshop repo for **Principles of Software Engineering for AI** (Hamrah Academy AI Engineering Bootcamp, week 1).
 
-One app all day: a **support-ticket triage service** for a mobile operator. The model is treated as what it is: an unreliable, slow, expensive, non-deterministic remote dependency, wrapped in ordinary software engineering. Keep this repo: later weeks add RAG, agents, tools, guardrails, evals and deployment to it, and your final project can grow from it.
+In teams, you build a support agent for a (fictional) mobile operator in plain Python, with no framework. Every AI concept is an ordinary software-engineering idea:
 
-## Setup (please do this before the workshop)
+| Mission | Concept | The engineering idea | You write |
+|---|---|---|---|
+| 1 | API call, messages array | State: the model remembers nothing, your code does | `agent/conversation.py` |
+| 2 | Tools | Functions plus an interface contract (JSON schema) | `agent/tools.py` |
+| 3 | Agent loop | Control flow: a loop, a stop rule, a step limit, approval | `agent/loop.py` |
+| 4 | RAG | Search and indexing | `agent/rag.py` |
+| 5 | Memory, compaction | Storage, and a limited resource (the context window) | `agent/memory.py`, `agent/compaction.py` |
+| 6 | Evals | Testing something that isn't deterministic | `evals/run.py` |
 
-1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/).
-2. Clone and install:
+Only Python is needed. No git, no Docker, no API key: by default a **fake model** answers, offline, and even asks for tools like a real one.
+
+## Setup (before the workshop)
+
+1. Install Python 3.11 or newer, and VS Code.
+2. Download the project: on this page, green **Code** button, **Download ZIP**, then unzip it.
+3. In a terminal, inside the project folder:
    ```bash
-   git clone https://github.com/pjsofts/se-for-ai-workshop.git
-   cd se-for-ai-workshop
-   uv sync
-   cp .env.example .env
-   uv run pytest
+   python -m venv .venv
+   # Windows:      .venv\Scripts\activate
+   # macOS/Linux:  source .venv/bin/activate
+   pip install -e ".[dev]"
+   pytest
    ```
-   Three tests should pass. That is all you need: by default the repo uses a **fake provider**, with no API key and no internet.
-3. Optional, for a real model: in `.env` set `LLM_PROVIDER=openai`, plus `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` for any OpenAI-compatible API (OpenAI, OpenRouter, a local gateway, Ollama at `http://localhost:11434/v1`...).
+   You should see `3 passed`. That's it.
+4. Optional, for a real model: copy `.env.example` to `.env` and set `LLM_PROVIDER=openai`, `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` (any OpenAI-compatible API).
 
-## Providers
+## Running
 
-| `LLM_PROVIDER` | What it is |
+```bash
+python chat.py              # talk to your agent (try /messages, /tokens, /forget)
+python chat.py --simple     # plain chat, no tools (mission 1)
+python scripts/raw_call.py  # see what an API call really is: the HTTP request and response
+python evals/run.py         # the scoreboard (mission 6)
+```
+
+Each mission has its own check, for example `pytest tests/missions/test_m2_tools.py`.
+
+## Checkpoints (no git needed)
+
+Fell behind? Download the finished state of any mission as a ZIP and keep going from there:
+
+| After mission | Download |
 |---|---|
-| `fake` | A keyword classifier that answers like a model. Deterministic, offline. The default. |
-| `openai` | Any OpenAI-compatible API, chosen with `LLM_BASE_URL`. |
-| `chaos` | Wraps `fake` (or `openai` with `CHAOS_INNER=openai`) and fails on purpose: errors, slow calls, broken JSON. Seeded. |
+| 1 | https://github.com/pjsofts/se-for-ai-workshop/archive/refs/tags/mission-1.zip |
+| 2 | https://github.com/pjsofts/se-for-ai-workshop/archive/refs/tags/mission-2.zip |
+| 3 | https://github.com/pjsofts/se-for-ai-workshop/archive/refs/tags/mission-3.zip |
+| 4 | https://github.com/pjsofts/se-for-ai-workshop/archive/refs/tags/mission-4.zip |
+| 5 | https://github.com/pjsofts/se-for-ai-workshop/archive/refs/tags/mission-5.zip |
+| 6 | https://github.com/pjsofts/se-for-ai-workshop/archive/refs/tags/mission-6.zip |
+
+(The earlier "ticket triage" version of this workshop is on the `v1-triage` branch.)
 
 ## Layout
 
 ```
-app/
-  api.py              FastAPI routes
-  service.py          domain logic (triage)
-  schemas.py          Pydantic contracts
-  config.py           everything from the environment
-  prompting.py        loads versioned prompt files
-  llm/client.py       the gateway: the only code that talks to a provider
-  llm/providers.py    openai-compatible, fake, chaos
-  llm/errors.py       the failures the gateway handles
-  prompts/            triage.v1.md, ...
-data/tickets.jsonl    10 sample tickets, Persian and English
-scripts/              run_tickets.py, nondeterminism.py, load.py
-tests/                fast tests, no network
-evals/golden.jsonl    10 cases with expected properties
-docs/design.md        your project's design-doc template
-AGENTS.md             rules for coding agents working in this repo
-demo.py               the naive 10-line version from the opening
+agent/
+  llm.py           the API call: a real OpenAI-compatible model, or the fake one
+  conversation.py  the messages array                      (mission 1)
+  tools.py         tool functions, schemas, execute()       (mission 2)
+  loop.py          the agent loop                           (mission 3)
+  rag.py           keyword search over the help articles    (mission 4)
+  memory.py        long-term memory in a JSON file          (mission 5)
+  compaction.py    summarizing old turns                    (mission 5)
+prompts/system.v1.md   the system prompt, versioned like code
+data/              fictional customers, outages and Persian help articles
+evals/             10 cases and the runner                  (mission 6)
+tests/             setup check, and one check per mission
+docs/design.md     design-doc template for your own agent
+chat.py            the terminal chat
 ```
 
-## Exercises and checkpoints
+---
 
-`main` is the starting point. Each block's solution is a git tag. If you fall behind, jump to the checkpoint and keep going:
+## راهنمای فارسی
 
-```bash
-git stash            # keep your own work aside, if you have any
-git switch -c catch-up step-2
-```
+در این کارگاه، به صورت گروهی و با پایتون خالص (بدون Framework) یک Agent پشتیبانی برای یک اپراتور موبایل فرضی می‌سازید. فقط پایتون لازم است؛ git، Docker و کلید API لازم نیست. به‌طور پیش‌فرض یک مدل جعلی بدون اینترنت جواب می‌دهد.
 
-| Tag | Block | What it adds | Check it |
-|---|---|---|---|
-| `step-1` | 1. The model call as a contract | `Ticket` schema, `triage()` with validation and one repair | `uv run python scripts/run_tickets.py` |
-| `step-2` | 2. Architecture | API with request ids, idempotency keys, stored results, clear failures | `uv run fastapi dev app/api.py` |
-| `step-3` | 3. Reliability & observability | Timeouts, retries with jitter, fallback model, input budget, cache, a log line per call | `LLM_PROVIDER=chaos uv run python scripts/load.py --requests 50` |
-| `step-4` | 4. Testing & engineering with AI | Tests with a fake LLM, the golden-set runner, and a `language` field added test-first | `uv run pytest` |
+**پیش از کارگاه:**
+۱. Python نسخه ۳.۱۱ یا بالاتر و VS Code را نصب کنید.
+۲. در همین صفحه دکمه سبز **Code** و بعد **Download ZIP** را بزنید و فایل را از حالت فشرده خارج کنید.
+۳. در ترمینال، داخل پوشه پروژه، دستورهای بخش Setup بالا را اجرا کنید. اگر `3 passed` را دیدید، آماده‌اید.
 
-Try the API:
+**اگر عقب ماندید:** فایل ZIP مرحله مورد نظر را از جدول Checkpoints بالا دانلود کنید و از همان‌جا ادامه دهید.
 
-```bash
-uv run fastapi dev app/api.py
-curl -X POST localhost:8000/triage -H 'content-type: application/json' \
-  -d '{"text": "My SIM card stopped working this morning"}'
-```
-
-## The six principles
-
-1. The model is a dependency, not the system. Put it behind an interface you own.
-2. Contracts at the boundary: typed input, validated output.
-3. The LLM proposes, code decides.
-4. Use the least autonomy that works: single call, then workflow, then agent.
-5. Design for failure: timeouts, fallbacks, budgets, wrong answers.
-6. If you can't test it or see it, you can't change it.
+داده‌های پوشه `data` (مشترک‌ها، قطعی‌ها و مقاله‌های راهنما) همه ساختگی‌اند و مربوط به هیچ اپراتور واقعی نیستند.

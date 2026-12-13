@@ -1,31 +1,27 @@
-# Design doc: [project name]
+# Design doc: [your agent]
 
-One page, written before any code. Keep it short and honest; update it as you learn.
+One page, before more code. Update it as you learn.
 
 ## 1. Problem and user
-Who has the problem? What do they do today, without your system?
+Who has the problem? What do they do today, without your agent?
 
-## 2. Pattern
-- Interaction pattern: synchronous / streaming / async job / batch
-- Autonomy level: single call / chain / router / agent
-- Why this one, and not the next one to the right?
+## 2. Does it need to be an agent?
+Could one model call or a fixed sequence of steps do it? Why not?
 
-## 3. Model choice
-- Model, and the gateway you reach it through:
-- Fallback model or provider:
-- What happens if no model is reachable (degraded mode)?
-
-## 4. Top three failure modes
-| Failure | How you detect it | What the system does |
+## 3. Tools
+| Tool | What it does | Changes something in the world? (needs approval) |
 |---|---|---|
 | | | |
-| | | |
-| | | |
 
-Include at least one where the model is confidently wrong.
+## 4. Knowledge and memory
+- What does it need to look up (RAG)? From which documents?
+- What should it remember between conversations?
 
-## 5. Cost
-tokens per request × requests per day × price = [____] per day
+## 5. Top three ways it can go wrong
+Include one where the model is confidently wrong. What does your code do in each case?
 
-## 6. Success metric
-The number that says it works, and how you will measure it (golden set, user feedback...).
+## 6. How you will know it works
+Your first 10 eval cases: input, expected tool, what the answer must contain.
+
+## 7. Cost
+tokens per conversation × conversations per day × price = [____] per day
