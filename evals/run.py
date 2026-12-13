@@ -32,12 +32,24 @@ def tools_called(messages: list[dict]) -> list[dict]:
 
 def check(case: dict, messages: list[dict], answer: str) -> list[str]:
     """Return the problems found; an empty list means the case passed."""
-    # MISSION 6: check by properties, not exact sentences.
-    #   calls = tools_called(messages); names = [c["name"] for c in calls]
-    #   case["tool"] is None  -> any call is a problem
-    #   otherwise             -> case["tool"] must be in names, and its args must match case.get("args", {})
-    #   case.get("answer_has") must appear in the answer (ignore case)
-    raise NotImplementedError("mission 6: check")
+    problems = []
+    calls = tools_called(messages)
+    names = [c["name"] for c in calls]
+
+    if case.get("tool") is None:
+        if names:
+            problems.append(f"expected no tool, got {names}")
+    elif case["tool"] not in names:
+        problems.append(f"expected tool {case['tool']}, got {names or 'none'}")
+    else:
+        args = next(c["args"] for c in calls if c["name"] == case["tool"])
+        for key, value in case.get("args", {}).items():
+            if str(args.get(key, "")).lower() != str(value).lower():
+                problems.append(f"{case['tool']}.{key} = {args.get(key)!r}, expected {value!r}")
+
+    if case.get("answer_has") and case["answer_has"].lower() not in (answer or "").lower():
+        problems.append(f"answer does not contain {case['answer_has']!r}")
+    return problems
 
 
 def main() -> int:
