@@ -1,109 +1,134 @@
 """Mission 2: tools.
 
 A tool is three things:
-  1. a plain Python function that does the work,
-  2. a schema (JSON) that describes it to the model: name, purpose, arguments,
-  3. an entry in a table, so the name the model sends finds the function.
+  1. a normal Python function that does the work,
+  2. a schema: JSON that tells the model the tool's name, what it is for, and its arguments,
+  3. a line in the FUNCTIONS table, so the name the model sends finds the function.
 
-The model never runs anything. It only ASKS for a tool by name with JSON
-arguments; your code decides whether and how to run it.
+The model never runs anything. It only ASKS for a tool, by name, with JSON
+arguments. Our code decides whether to run it.
 """
 
 import json
 
-from agent import memory, rag
-from agent.config import DATA, RUNTIME
+from agent import accounts, config, memory, rag
 
-# --------------------------------------------------------------------------
-# 1. The functions (given): ordinary Python, testable without any model
-# --------------------------------------------------------------------------
+# ----------------------------------------------------------------------------
+# 1. The functions
+# ----------------------------------------------------------------------------
 
 
-def get_plan(phone: str) -> dict:
-    customers = json.loads((DATA / "customers.json").read_text(encoding="utf-8"))
-    customer = customers.get(phone)
-    if customer is None:
-        return {"error": f"no customer with phone {phone}"}
-    return customer
+def read_data(file_name: str):
+    return json.loads((config.DATA / file_name).read_text(encoding="utf-8"))
+
+
+def my_account() -> dict:
+    return accounts.me()
 
 
 def check_outage(city: str) -> dict:
-    outages = json.loads((DATA / "outages.json").read_text(encoding="utf-8"))
-    return outages.get(city, {"city": city, "outage": False})
+    outages = read_data("outages.json")
+    return outages.get(city.title(), {"city": city, "outage": False})
 
 
-def create_ticket(phone: str, summary: str) -> dict:
-    if not phone:
-        return {"error": "a phone number is required to create a ticket"}
-    RUNTIME.mkdir(exist_ok=True)
-    path = RUNTIME / "tickets.jsonl"
-    count = len(path.read_text(encoding="utf-8").splitlines()) if path.exists() else 0
-    ticket = {"ticket_id": f"T-{1001 + count}", "phone": phone, "summary": summary}
-    with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(ticket, ensure_ascii=False) + "\n")
-    return ticket
+def list_packages() -> dict:
+    return {"packages": read_data("packages.json")}
 
 
-def search_faq(query: str) -> dict:
-    return {"results": rag.search(query, k=2)}
+def buy_package(package_id: str) -> dict:
+    packages = {package["id"]: package for package in read_data("packages.json")}
+    package = packages.get(package_id.upper())
+    if package is None:
+        return {"error": f"there is no package with id {package_id}"}
+
+    everyone = accounts.load_all()
+    customer = everyone[accounts.PHONE]
+    if customer["balance_toman"] < package["price_toman"]:
+        return {"error": "not enough balance",
+                "balance_toman": customer["balance_toman"], "price_toman": package["price_toman"]}
+
+    customer["balance_toman"] -= package["price_toman"]
+    customer["data_left_gb"] = round(customer["data_left_gb"] + package["gb"], 1)
+    accounts.save_all(everyone)
+    return {"bought": package["name"], "paid_toman": package["price_toman"],
+            "balance_toman": customer["balance_toman"], "data_left_gb": customer["data_left_gb"]}
 
 
-def save_memory(fact: str) -> dict:
-    memory.save(fact)
-    return {"saved": fact}
+def search_help(query: str) -> dict:
+    return {"results": rag.search(query)}
 
 
-# --------------------------------------------------------------------------
+def remember(fact: str) -> dict:
+    memory.save(accounts.PHONE, fact)
+    return {"remembered": fact}
+
+
+# ----------------------------------------------------------------------------
 # 2. The schemas: how the model learns what each tool is for
-# --------------------------------------------------------------------------
+# ----------------------------------------------------------------------------
 
-
-def _schema(name: str, description: str, properties: dict, required: list[str]) -> dict:
-    return {
+TOOLS = [
+    {
         "type": "function",
         "function": {
-            "name": name,
-            "description": description,
-            "parameters": {"type": "object", "properties": properties, "required": required},
+            "name": "my_account",
+            "description": "Get the logged-in customer's plan, data left, balance and city.",
+            "parameters": {"type": "object", "properties": {}},
         },
-    }
-
-
-SCHEMAS = [
-    _schema("get_plan", "Look up a customer's current plan, remaining data and balance by phone number.",
-            {"phone": {"type": "string", "description": "Mobile number, 11 digits, starting with 09"}},
-            ["phone"]),
-    # MISSION 2: write the schemas for check_outage, create_ticket, search_faq and save_memory,
-    # following the get_plan example above. A good description tells the model WHEN to use the tool.
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "check_outage",
+            "description": "Check if there is a network outage in a city. "
+                           "Use it first when the internet is slow or not working.",
+            "parameters": {
+                "type": "object",
+                "properties": {"city": {"type": "string", "description": "City name in English, like Tehran"}},
+                "required": ["city"],
+            },
+        },
+    },
+    # MISSION 2a: write the schemas for list_packages, buy_package, search_help and remember.
+    # Copy the two examples above. A good description says WHEN the model should use the tool.
+    #   list_packages: no arguments
+    #   buy_package:   one required string, "package_id"
+    #   search_help:   one required string, "query"
+    #   remember:      one required string, "fact"
 ]
 
-# --------------------------------------------------------------------------
-# 3. The table and the dispatcher
-# --------------------------------------------------------------------------
+# ----------------------------------------------------------------------------
+# 3. The table, and running a tool call
+# ----------------------------------------------------------------------------
 
 FUNCTIONS = {
-    "get_plan": get_plan,
+    "my_account": my_account,
     "check_outage": check_outage,
-    "create_ticket": create_ticket,
-    "search_faq": search_faq,
-    "save_memory": save_memory,
+    "list_packages": list_packages,
+    "buy_package": buy_package,
+    "search_help": search_help,
+    "remember": remember,
 }
 
-# Tools that change something in the world wait for a person's yes.
-NEEDS_APPROVAL = {"create_ticket"}
+# Tools that change something (here: spend the customer's money) wait for a person's yes.
+NEEDS_APPROVAL = {"buy_package"}
 
 
 def execute(call: dict) -> str:
-    """Run one tool call from the model and return the result as a JSON string.
+    """Run one tool call from the model. Return the result as a JSON string.
 
-    Errors go back to the model as data, never as a crash: the model can read
-    "unknown tool" or "bad arguments" and try again or explain.
+    Errors go back to the model as data, not as a crash. The model can read
+    "unknown tool" or "bad arguments", then try again or explain.
     """
-    # MISSION 2:
-    #   1. name = call["function"]["name"]; unknown name -> return json.dumps({"error": "unknown tool ..."})
-    #   2. args = json.loads(call["function"]["arguments"])
-    #   3. result = FUNCTIONS[name](**args)
-    #      bad JSON or wrong arguments (json.JSONDecodeError, TypeError) -> {"error": "bad arguments ..."}
-    #      NotImplementedError -> {"error": "... not implemented yet"}
+    # MISSION 2b (about 10 lines). A call looks like this:
+    #   {"id": "call_1", "type": "function", "function": {"name": "check_outage", "arguments": "{\"city\": \"Tehran\"}"}}
+    #
+    #   1. name = call["function"]["name"]
+    #      a name that is not in FUNCTIONS -> return json.dumps({"error": f"unknown tool {name}"})
+    #   2. arguments = json.loads(call["function"]["arguments"] or "{}")   (a string -> a dict)
+    #   3. result = FUNCTIONS[name](**arguments)
+    #      put steps 2 and 3 inside try:
+    #        except (TypeError, ValueError)  -> result = {"error": f"bad arguments for {name}: ..."}
+    #        except NotImplementedError      -> result = {"error": f"{name} is not built yet"}
     #   4. return json.dumps(result, ensure_ascii=False)
     raise NotImplementedError("mission 2: execute")

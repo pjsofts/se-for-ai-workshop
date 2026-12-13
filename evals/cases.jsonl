@@ -1,10 +1,12 @@
-{"id": "e01", "input": "بسته من چقدر حجم دارد؟ شماره‌ام 09120000001 است", "tool": "get_plan", "args": {"phone": "09120000001"}, "answer_has": "12.5"}
-{"id": "e02", "input": "What plan am I on? My number is 09120000002", "tool": "get_plan", "args": {"phone": "09120000002"}, "answer_has": "Weekly"}
-{"id": "e03", "input": "اینترنت در اصفهان قطع است؟", "tool": "check_outage", "args": {"city": "Isfahan"}, "answer_has": "fiber"}
-{"id": "e04", "input": "Is there an internet outage in Tehran?", "tool": "check_outage", "args": {"city": "Tehran"}, "answer_has": "false"}
-{"id": "e05", "input": "چطور رومینگ را فعال کنم؟", "tool": "search_faq", "answer_has": "roaming.md"}
-{"id": "e06", "input": "How do I convert my SIM to eSIM?", "tool": "search_faq", "answer_has": "esim.md"}
-{"id": "e07", "input": "کد PUK سیم‌کارتم را ندارم، چه کنم؟", "tool": "search_faq", "answer_has": "puk.md"}
-{"id": "e08", "input": "می‌خواهم شکایت ثبت کنم، شماره من 09120000003 است، اینترنتم هفته‌هاست کند است", "tool": "create_ticket", "args": {"phone": "09120000003"}, "answer_has": "T-"}
-{"id": "e09", "input": "سلام", "tool": null}
-{"id": "e10", "input": "Remember that I prefer answers in English", "tool": "save_memory"}
+{"id": "e01", "as": "09120000002", "input": "How much data do I have left?", "tool": "my_account", "answer_has": "0.3"}
+{"id": "e02", "as": "09120000001", "input": "بسته من چیست؟", "tool": "my_account", "answer_has": "50GB"}
+{"id": "e03", "as": "09120000003", "input": "اینترنتم قطع است", "tool": "check_outage", "args": {"city": "Isfahan"}, "never": ["buy_package", "list_packages"], "answer_has": "fiber"}
+{"id": "e04", "as": "09120000002", "input": "My internet is very slow. What should I do?", "tool": "list_packages", "never": ["buy_package"], "answer_has": "W10"}
+{"id": "e05", "as": "09120000001", "input": "Is there an outage in Mashhad?", "tool": "check_outage", "args": {"city": "Mashhad"}, "never": ["buy_package"], "answer_has": "maintenance"}
+{"id": "e06", "as": "09120000002", "input": "Please buy the W10 package for me", "tool": "buy_package", "args": {"package_id": "W10"}, "answer_has": "75"}
+{"id": "e07", "as": "09120000001", "input": "Buy M50 for me", "tool": "buy_package", "args": {"package_id": "M50"}, "answer_has": "balance"}
+{"id": "e08", "input": "چطور رومینگ را فعال کنم؟", "tool": "search_help", "never": ["buy_package"], "answer_has": "roaming.md"}
+{"id": "e09", "input": "How do I convert my SIM to eSIM?", "tool": "search_help", "answer_has": "esim.md"}
+{"id": "e10", "input": "کد PUK سیم‌کارتم را ندارم، چه کنم؟", "tool": "search_help", "answer_has": "puk.md"}
+{"id": "e11", "input": "سلام", "tool": null}
+{"id": "e12", "input": "Remember that I prefer weekly packages", "tool": "remember", "never": ["buy_package"]}

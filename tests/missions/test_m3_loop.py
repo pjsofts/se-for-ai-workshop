@@ -1,37 +1,61 @@
-"""Mission 3: python -m pytest tests/missions/test_m3_loop.py"""
+"""Mission 3: pytest tests/missions/test_m3_loop.py"""
 
 import json
 
-from agent.conversation import Conversation
-from agent.llm import FakeLLM
+from agent import accounts, llm
 from agent.loop import run_turn
 
-quiet = dict(log=lambda *a: None)
+
+def yes(name, arguments):
+    return True
 
 
-def test_the_loop_calls_a_tool_then_answers():
-    conv = Conversation(system="test")
-    answer = run_turn(conv, FakeLLM(), "بسته من چیست؟ 09120000001", approve=lambda n, a: True, **quiet)
-    roles = [m["role"] for m in conv.messages]
-    assert roles == ["system", "user", "assistant", "tool", "assistant"]
-    assert "Monthly 50GB" in answer
+def no(name, arguments):
+    return False
 
 
-class AlwaysCallsATool:
-    def chat(self, messages, tools=None):
-        return {"role": "assistant", "content": None, "tool_calls": [
-            {"id": f"c{len(messages)}", "type": "function",
-             "function": {"name": "check_outage", "arguments": json.dumps({"city": "Tehran"})}}]}
+def new_chat():
+    return [{"role": "system", "content": "test"}]
 
 
-def test_step_limit_stops_a_runaway_agent():
-    conv = Conversation(system="test")
-    answer = run_turn(conv, AlwaysCallsATool(), "hi", max_steps=3, approve=lambda n, a: True, **quiet)
+def test_the_loop_runs_tools_until_it_has_an_answer():
+    messages = new_chat()
+    answer = run_turn(messages, "My internet is very slow. What should I do?", approve=yes)
+    roles = [m["role"] for m in messages]
+    assert roles == ["system", "user", "assistant", "tool", "assistant", "tool", "assistant", "tool", "assistant"]
+    assert "W10" in answer  # no outage in Shiraz, data almost finished: it offers a package
+
+
+def test_every_tool_call_gets_one_result_with_its_id():
+    messages = new_chat()
+    run_turn(messages, "My internet is very slow. What should I do?", approve=yes)
+    asked = [c["id"] for m in messages for c in m.get("tool_calls") or []]
+    answered = [m["tool_call_id"] for m in messages if m["role"] == "tool"]
+    assert asked == answered
+
+
+def test_buying_waits_for_the_customers_yes():
+    messages = new_chat()
+    run_turn(messages, "My internet is very slow. What should I do?", approve=yes)
+    run_turn(messages, "yes", approve=no)
+    assert any("denied" in m["content"] for m in messages if m["role"] == "tool")
+    assert accounts.me()["balance_toman"] == 120000  # nothing was spent
+
+
+def test_yes_buys_the_offered_package():
+    messages = new_chat()
+    run_turn(messages, "My internet is very slow. What should I do?", approve=yes)
+    run_turn(messages, "yes", approve=yes)
+    assert accounts.me()["balance_toman"] == 75000
+
+
+def always_asks_for_a_tool(messages, tools=None):
+    call = {"id": f"c{len(messages)}", "type": "function",
+            "function": {"name": "check_outage", "arguments": json.dumps({"city": "Tehran"})}}
+    return {"role": "assistant", "content": None, "tool_calls": [call]}
+
+
+def test_step_limit_stops_a_runaway_agent(monkeypatch):
+    monkeypatch.setattr(llm, "chat", always_asks_for_a_tool)
+    answer = run_turn(new_chat(), "hi", max_steps=3, approve=yes)
     assert "stopped after 3 steps" in answer
-
-
-def test_denied_approval_is_an_observation_not_a_crash():
-    conv = Conversation(system="test")
-    run_turn(conv, FakeLLM(), "شکایت دارم، شماره 09120000002", approve=lambda n, a: False, **quiet)
-    tool_results = [m["content"] for m in conv.messages if m["role"] == "tool"]
-    assert any("denied" in r for r in tool_results)

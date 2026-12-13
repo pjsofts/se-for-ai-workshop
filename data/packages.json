@@ -1,0 +1,6 @@
+[
+  {"id": "D1", "name": "Daily 1GB", "days": 1, "gb": 1, "price_toman": 9000},
+  {"id": "W10", "name": "Weekly 10GB", "days": 7, "gb": 10, "price_toman": 45000},
+  {"id": "M20", "name": "Monthly 20GB", "days": 30, "gb": 20, "price_toman": 89000},
+  {"id": "M50", "name": "Monthly 50GB", "days": 30, "gb": 50, "price_toman": 150000}
+]

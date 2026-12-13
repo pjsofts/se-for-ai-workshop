@@ -1,43 +1,54 @@
 """Mission 4: RAG from scratch.
 
-Retrieval-Augmented Generation = search first, then let the model answer
-from what you found, and cite it. The "retrieval" here is plain keyword
-search over the help articles in data/faq/. No vector database: week 4
-covers embeddings and the advanced versions. The idea is the same.
+RAG (Retrieval-Augmented Generation) means: search first, then let the model
+answer from what you found, and name the source. Our search is plain keyword
+search over the help articles in data/faq/. No vector database: week 4 covers
+embeddings. The idea is the same.
 """
 
 import re
 
-from agent.config import DATA
+from agent import config
 
-# Persian text has several spellings of the same letters, and a zero-width
-# non-joiner inside words. Normalize before comparing.
-_NORMALIZE = str.maketrans({"ي": "ی", "ك": "ک", "‌": " ", "ۀ": "ه", "ة": "ه"})
-_STOPWORDS = {"و", "در", "به", "از", "که", "را", "با", "این", "آن", "است", "برای", "یک", "من", "چطور", "چگونه",
-              "آیا", "می", "را", "the", "a", "an", "is", "to", "of", "in", "how", "do", "i", "my", "what", "can"}
+# Persian has two spellings of some letters, and a half-space (ZWNJ) inside words.
+# We make them all the same before we compare words.
+SAME_LETTERS = str.maketrans({"ي": "ی", "ك": "ک", "‌": " ", "ۀ": "ه", "ة": "ه"})
 
-
-def tokenize(text: str) -> list[str]:
-    words = re.findall(r"\w+", text.translate(_NORMALIZE).lower())
-    return [w for w in words if w not in _STOPWORDS and len(w) > 1]
+STOPWORDS = {
+    "و", "در", "به", "از", "که", "را", "با", "این", "آن", "است", "برای", "یک", "من", "چطور", "چگونه", "آیا", "می",
+    "the", "a", "an", "is", "to", "of", "in", "how", "do", "i", "my", "what", "can",
+}
 
 
-def load_docs() -> list[dict]:
-    docs = []
-    for path in sorted((DATA / "faq").glob("*.md")):
+def words(text: str) -> list[str]:
+    """Split text into normalized words, without stopwords."""
+    found = re.findall(r"\w+", text.translate(SAME_LETTERS).lower())
+    return [word for word in found if word not in STOPWORDS and len(word) > 1]
+
+
+def load_articles() -> list[dict]:
+    articles = []
+    for path in sorted((config.DATA / "faq").glob("*.md")):
         text = path.read_text(encoding="utf-8")
         title = text.splitlines()[0].lstrip("# ").strip()
-        docs.append({"source": path.name, "title": title, "text": text, "tokens": tokenize(text)})
-    return docs
+        articles.append({"source": path.name, "title": title, "text": text})
+    return articles
 
 
-def search(query: str, k: int = 2) -> list[dict]:
-    """Score every document by how many query words it contains (a word in the
-    title counts double), and return the best k with their source file."""
-    # MISSION 4:
-    #   q = set(tokenize(query))
-    #   for each doc in load_docs(): score = how often the query words appear in doc["tokens"]
-    #                                        + 2 for each query word in the title
-    #   keep docs with score > 0, sort best first, return the top k as
-    #   {"source": ..., "title": ..., "text": first 600 characters}
+def search(query: str, top: int = 2) -> list[dict]:
+    """Give each article a score, and return the best ones with their source file.
+
+    score = how many times the query's words appear in the article
+          + 2 for each query word in the title
+    """
+    # MISSION 4 (about 12 lines):
+    #   query_words = set(words(query))
+    #   for each article in load_articles():
+    #       article_words = words(article["text"]);  title_words = set(words(article["title"]))
+    #       score = how many times each query word is in article_words, added up
+    #             + 2 for each query word that is also in title_words
+    #       keep (score, article) if score > 0
+    #   sort best first; for the top ones return
+    #       {"source": ..., "title": ..., "text": the first 600 characters}
+    #   (nothing matched -> return an empty list)
     raise NotImplementedError("mission 4: search")

@@ -1,10 +1,10 @@
-"""Mission 4: python -m pytest tests/missions/test_m4_rag.py"""
+"""Mission 4: pytest tests/missions/test_m4_rag.py"""
 
-from agent.rag import search, tokenize
+from agent.rag import search, words
 
 
-def test_tokenize_normalizes_persian():
-    assert tokenize("سيم‌كارت") == tokenize("سیم کارت")  # Arabic yeh/kaf and the ZWNJ
+def test_words_are_normalized_for_persian():
+    assert words("سيم‌كارت") == words("سیم کارت")  # Arabic yeh and kaf, and the half-space
 
 
 def test_search_finds_the_right_article():
@@ -13,7 +13,7 @@ def test_search_finds_the_right_article():
     assert search("کد PUK")[0]["source"] == "puk.md"
 
 
-def test_search_returns_sources_to_cite():
+def test_search_returns_the_source_to_cite():
     result = search("ترابرد شماره")[0]
     assert set(result) >= {"source", "title", "text"}
 

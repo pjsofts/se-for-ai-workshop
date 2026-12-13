@@ -1,41 +1,46 @@
 """Mission 3: the agent loop.
 
-An agent is a while-loop around the API call:
+An agent is a loop around the API call:
 
-    send messages -> model replies
-      reply asks for tools?  run them, append the results, go round again
-      reply is plain text?   that's the answer, stop
+    send the messages  ->  the model replies
+      the reply asks for tools?  run them, add the results, go around again
+      the reply is plain text?   that is the answer: stop
 
-Plus the two rules that make it safe: a step limit, and a person's
-approval before any tool that changes something.
+Two rules keep it safe: a step limit, and a person's yes before any tool
+that changes something.
 """
 
-from collections.abc import Callable
+import json
 
-from agent import compaction
-from agent.conversation import Conversation
-from agent.llm import LLM
-from agent.tools import NEEDS_APPROVAL, SCHEMAS, execute
-
-Approve = Callable[[str, str], bool]  # (tool name, arguments) -> yes/no
+from agent import llm, tools
 
 
-def ask_in_terminal(name: str, arguments: str) -> bool:
-    return input(f"  Allow {name}({arguments})? [y/N] ").strip().lower() == "y"
+def ask_user(name: str, arguments: str) -> bool:
+    """Ask the person at the keyboard. The model cannot answer this question."""
+    answer = input(f"  The agent wants to run {name}({arguments[:300]}). Allow? [y/N] ")
+    return answer.strip().lower() in ("y", "yes", "بله")
 
 
-def run_turn(conv: Conversation, llm: LLM, text: str, *, approve: Approve = ask_in_terminal,
-             max_steps: int = 6, budget: int | None = None, log=print) -> str:
-    # MISSION 3: the agent loop.
-    #   add the user's message to conv
-    #   repeat at most max_steps times:
-    #     (mission 5) if budget: compact the messages
-    #     reply = llm.chat(conv.messages, tools=SCHEMAS); add it to conv
-    #     no reply["tool_calls"]?  -> return reply["content"]   (the answer)
-    #     for each call in reply["tool_calls"]:
-    #       name in NEEDS_APPROVAL and approve(name, args) is False -> result = '{"denied": "..."}'
-    #       otherwise result = execute(call)
-    #       log(...) the call and the result, so you can watch the agent think
-    #       add {"role": "tool", "tool_call_id": call["id"], "content": result}
-    #   out of steps -> return "(stopped after N steps without a final answer)"
+def run_tool(call: dict, approve) -> str:
+    """Run one tool call, but ask first if the tool changes something."""
+    # MISSION 3a (4 lines):
+    #   name in tools.NEEDS_APPROVAL and approve(name, call["function"]["arguments"]) is False
+    #       -> return json.dumps({"denied": "the customer did not allow this"})
+    #   otherwise -> return tools.execute(call)
+    raise NotImplementedError("mission 3: run_tool")
+
+
+def run_turn(messages: list[dict], user_text: str, approve=ask_user,
+             max_steps: int = 6, show_tools: bool = True) -> str:
+    """One turn of the agent: keep calling the model until it answers."""
+    # MISSION 3b (about 12 lines):
+    #   add the user's message to messages
+    #   for step in range(max_steps):
+    #       reply = llm.chat(messages, tools.TOOLS); add it to messages
+    #       no reply.get("tool_calls")?  -> return reply["content"]     (the answer)
+    #       for each call in reply["tool_calls"]:
+    #           result = run_tool(call, approve)
+    #           if show_tools: print the tool's name, its arguments and the result, to watch the agent work
+    #           add {"role": "tool", "tool_call_id": call["id"], "content": result}
+    #   after the loop -> return f"(stopped after {max_steps} steps without an answer)"
     raise NotImplementedError("mission 3: run_turn")

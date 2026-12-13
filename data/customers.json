@@ -1,5 +1,0 @@
-{
-  "09120000001": {"name": "Sara", "plan": "Monthly 50GB", "data_left_gb": 12.5, "balance_toman": 85000, "renews_on": "1405-10-01"},
-  "09120000002": {"name": "Reza", "plan": "Weekly 10GB", "data_left_gb": 0.3, "balance_toman": 4000, "renews_on": "1405-09-28"},
-  "09120000003": {"name": "Mina", "plan": "Unlimited night + 20GB", "data_left_gb": 18.0, "balance_toman": 230000, "renews_on": "1405-10-12"}
-}

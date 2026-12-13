@@ -2,16 +2,26 @@
 
 Workshop repo for **Principles of Software Engineering for AI** (Hamrah Academy AI Engineering Bootcamp, week 1).
 
-In teams, you build a support agent for a (fictional) mobile operator in plain Python, with no framework. Every AI concept is an ordinary software-engineering idea:
+In teams, you build **My Hamrah assistant**: an agent that helps a logged-in customer of a mobile operator.
+It checks their account, looks for network outages, suggests and buys internet packages (only after the
+customer says yes), answers "how do I…" questions from help articles, and remembers preferences.
+Plain Python, no framework, no classes to learn: lists, dicts, functions and one loop.
 
-| Mission | Concept | The engineering idea | You write |
+Try the finished agent with: *"My internet is very slow. What should I do?"* It checks your account,
+checks for an outage in your city, sees that your data is almost finished, and offers a package.
+That one question needs four steps. Making that work is what an agent is.
+
+| Mission | You learn | The software-engineering idea | You write |
 |---|---|---|---|
-| 1 | API call, messages array | State: the model remembers nothing, your code does | `agent/conversation.py` |
-| 2 | Tools | Functions plus an interface contract (JSON schema) | `agent/tools.py` |
-| 3 | Agent loop | Control flow: a loop, a stop rule, a step limit, approval | `agent/loop.py` |
-| 4 | RAG | Search and indexing | `agent/rag.py` |
-| 5 | Memory, compaction | Storage, and a limited resource (the context window) | `agent/memory.py`, `agent/compaction.py` |
-| 6 | Evals | Testing something that isn't deterministic | `evals/run.py` |
+| 1 | The API call and the messages array | One HTTP request. The model remembers nothing: your code keeps the list | `agent/llm.py`, `agent/conversation.py` |
+| 2 | Tools | A function, a JSON schema that describes it, and a table | `agent/tools.py` |
+| 3 | The agent loop | A loop with a stop rule, a step limit, and approval before spending money | `agent/loop.py` |
+| 4 | RAG | Search: find the right article, give it to the model, name the source | `agent/rag.py` |
+| 5 | Memory and compaction | Storage, and a limited resource (the context window) | `agent/memory.py`, `agent/compaction.py` |
+| 6 | Evals | Testing something that isn't the same every time | `evals/run.py`, `evals/cases.jsonl` |
+
+**Project 2, the mini coding agent** (`coder/`): the same loop with different tools. It reads code,
+runs the tests and fixes a bug, and asks before it changes a file. See [coder/README.md](coder/README.md).
 
 You need Python, git, VS Code and an account with an OpenAI-compatible provider (AvalAI or Liara). A **fake model** is built in too, so everything also works offline.
 
@@ -50,6 +60,7 @@ python chat.py              # talk to your agent (try /messages, /tokens, /forge
 python chat.py --simple     # plain chat, no tools (mission 1)
 python scripts/raw_call.py  # see what an API call really is: the HTTP request and response
 python evals/run.py         # the scoreboard (mission 6)
+python -m coder             # project 2: the coding agent fixes a bug in a small example project
 ```
 
 Each mission has its own check, for example `pytest tests/missions/test_m2_tools.py`.
@@ -67,23 +78,26 @@ Fell behind? Download the finished state of any mission as a ZIP and keep going 
 | 5 | https://github.com/pjsofts/se-for-ai-workshop/archive/refs/tags/mission-5.zip |
 | 6 | https://github.com/pjsofts/se-for-ai-workshop/archive/refs/tags/mission-6.zip |
 
-(The earlier "ticket triage" version of this workshop is on the `v1-triage` branch.)
+Earlier versions of this workshop: the support bot is on the `v2-support` branch, ticket triage on `v1-triage`.
 
 ## Layout
 
 ```
 agent/
-  llm.py           the API call: a real OpenAI-compatible model, or the fake one
-  conversation.py  the messages array                      (mission 1)
-  tools.py         tool functions, schemas, execute()       (mission 2)
-  loop.py          the agent loop                           (mission 3)
-  rag.py           keyword search over the help articles    (mission 4)
-  memory.py        long-term memory in a JSON file          (mission 5)
-  compaction.py    summarizing old turns                    (mission 5)
-prompts/system.v1.md   the system prompt, versioned like code
-data/              fictional customers, outages and Persian help articles
-evals/             10 cases and the runner                  (mission 6)
-tests/             setup check, and one check per mission
+  llm.py           the API call: one HTTP POST (mission 1)
+  fake_llm.py      the offline fake model (you don't need to read it)
+  conversation.py  the messages array                          (mission 1)
+  accounts.py      the customer accounts, and who is logged in
+  tools.py         tool functions, schemas, execute()           (mission 2)
+  loop.py          the agent loop                               (mission 3)
+  rag.py           keyword search over the help articles        (mission 4)
+  memory.py        long-term memory, one list of facts per customer (mission 5)
+  compaction.py    summarizing old messages                     (mission 5)
+coder/             project 2: the mini coding agent
+prompts/           system prompts, versioned like code
+data/              fictional accounts, packages, outages and Persian help articles
+evals/             12 cases and the runner                      (mission 6)
+tests/             setup check, one check per mission, and the coding agent's checks
 docs/design.md     design-doc template for your own agent
 chat.py            the terminal chat
 ```
@@ -92,7 +106,7 @@ chat.py            the terminal chat
 
 ## راهنمای فارسی
 
-در این کارگاه، به صورت گروهی و با پایتون خالص (بدون Framework) یک Agent پشتیبانی برای یک اپراتور موبایل فرضی می‌سازید. به Python، Git، VS Code و یک حساب AvalAI یا لیارا نیاز دارید. یک مدل جعلی هم داخل پروژه هست تا بدون اینترنت هم بشود کار کرد.
+در این کارگاه، به صورت گروهی و با پایتون خالص (بدون Framework) «دستیار همراه من» را می‌سازید: یک Agent که به مشترکِ واردشده کمک می‌کند. حسابش را می‌بیند، قطعی شبکه را بررسی می‌کند، بسته اینترنت پیشنهاد می‌دهد و فقط با «بله»ی مشترک می‌خرد، از مقاله‌های راهنما جواب می‌دهد و ترجیح‌ها را به خاطر می‌سپارد. پروژه دوم یک Agent برنامه‌نویس کوچک است (پوشه `coder`) که تست‌ها را اجرا می‌کند و باگ را درست می‌کند. به Python، Git، VS Code و یک حساب AvalAI یا لیارا نیاز دارید. یک مدل جعلی هم داخل پروژه هست تا بدون اینترنت هم بشود کار کرد.
 
 **پیش از کارگاه:**
 ۱. Python نسخه ۳.۱۱ یا بالاتر و VS Code را نصب کنید.
@@ -101,4 +115,4 @@ chat.py            the terminal chat
 
 **اگر عقب ماندید:** فایل ZIP مرحله مورد نظر را از جدول Checkpoints بالا دانلود کنید و از همان‌جا ادامه دهید.
 
-داده‌های پوشه `data` (مشترک‌ها، قطعی‌ها و مقاله‌های راهنما) همه ساختگی‌اند و مربوط به هیچ اپراتور واقعی نیستند.
+داده‌های پوشه `data` (مشترک‌ها، بسته‌ها، قطعی‌ها و مقاله‌های راهنما) همه ساختگی‌اند و مربوط به هیچ اپراتور واقعی نیستند.

@@ -1,13 +1,11 @@
 import pytest
 
-from agent import config, memory
+from agent import accounts, config
 
 
 @pytest.fixture(autouse=True)
-def _isolated_runtime(tmp_path, monkeypatch):
-    """Tests never touch the real .runtime folder."""
+def _offline_and_isolated(tmp_path, monkeypatch):
+    """Tests always use the fake model, and never touch the real .runtime folder."""
+    monkeypatch.setattr(config, "PROVIDER", "fake")
     monkeypatch.setattr(config, "RUNTIME", tmp_path)
-    monkeypatch.setattr(memory, "RUNTIME", tmp_path)
-    monkeypatch.setattr(memory, "PATH", tmp_path / "memory.json")
-    import agent.tools as tools
-    monkeypatch.setattr(tools, "RUNTIME", tmp_path)
+    monkeypatch.setattr(accounts, "PHONE", "09120000002")  # Reza

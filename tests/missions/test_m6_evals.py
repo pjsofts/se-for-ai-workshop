@@ -1,4 +1,4 @@
-"""Mission 6: python -m pytest tests/missions/test_m6_evals.py"""
+"""Mission 6: pytest tests/missions/test_m6_evals.py"""
 
 import json
 import sys
@@ -9,21 +9,34 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "evals"))
 from run import check  # noqa: E402
 
 
-def msgs_with_call(name, **args):
-    return [{"role": "assistant", "content": None, "tool_calls": [
-        {"id": "c1", "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}]}]
+def messages_with_call(name, **arguments):
+    call = {"id": "c1", "type": "function", "function": {"name": name, "arguments": json.dumps(arguments)}}
+    return [{"role": "assistant", "content": None, "tool_calls": [call]}]
 
 
 def test_right_tool_and_answer_passes():
-    case = {"tool": "get_plan", "args": {"phone": "0912"}, "answer_has": "50GB"}
-    assert check(case, msgs_with_call("get_plan", phone="0912"), "Monthly 50GB") == []
+    case = {"tool": "check_outage", "args": {"city": "Isfahan"}, "answer_has": "fiber"}
+    assert check(case, messages_with_call("check_outage", city="Isfahan"), "A fiber cut") == []
 
 
 def test_wrong_tool_fails():
-    case = {"tool": "get_plan"}
-    assert check(case, msgs_with_call("search_faq", query="x"), "") != []
+    assert check({"tool": "my_account"}, messages_with_call("search_help", query="x"), "") != []
+
+
+def test_wrong_arguments_fail():
+    case = {"tool": "check_outage", "args": {"city": "Isfahan"}}
+    assert check(case, messages_with_call("check_outage", city="Tehran"), "") != []
 
 
 def test_no_tool_expected():
     assert check({"tool": None}, [], "hello") == []
-    assert check({"tool": None}, msgs_with_call("get_plan", phone="1"), "") != []
+    assert check({"tool": None}, messages_with_call("my_account"), "") != []
+
+
+def test_a_forbidden_tool_fails():
+    case = {"tool": "buy_package", "never": ["buy_package"]}
+    assert check(case, messages_with_call("buy_package", package_id="W10"), "") != []
+
+
+def test_missing_fact_in_the_answer_fails():
+    assert check({"tool": None, "answer_has": "fiber"}, [], "no idea") != []

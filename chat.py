@@ -1,37 +1,59 @@
-"""Talk to the agent in your terminal.
+"""Talk to the My Hamrah assistant in your terminal.
 
     python chat.py            # the agent (mission 3 and later)
     python chat.py --simple   # plain chat, no tools (mission 1)
 
-Type /messages to print the messages array, /tokens for its estimated size,
-/forget to start over with an empty history, /quit to leave.
+Commands: /messages shows the messages array, /tokens its size,
+/forget starts a new conversation, /quit leaves.
 """
 
 import json
 import sys
 
-from agent import memory
-from agent.config import load_settings
-from agent.conversation import Conversation, chat_once
-from agent.llm import build_llm, estimate_tokens
+from agent import accounts, config, memory
+from agent.compaction import compact
+from agent.conversation import chat_once
+from agent.llm import estimate_tokens
 from agent.loop import run_turn
 from agent.prompting import system_prompt
 
 
-def new_conversation() -> Conversation:
+def log_in() -> None:
+    """Pretend login. In the real app, this is the SMS code screen."""
+    everyone = accounts.load_all()
+    phones = list(everyone)
+    print("Log in as:")
+    for number, phone in enumerate(phones, start=1):
+        customer = everyone[phone]
+        print(f"  {number}. {customer['name']} ({customer['city']}, {customer['data_left_gb']} GB left)")
+    while True:
+        choice = input("number [2]> ").strip() or "2"
+        if choice.isdigit() and 1 <= int(choice) <= len(phones):
+            accounts.PHONE = phones[int(choice) - 1]
+            return
+        print(f"  type a number from 1 to {len(phones)}")
+
+
+def new_conversation() -> list[dict]:
     try:
-        facts = memory.load()
-    except NotImplementedError:
+        facts = memory.load(accounts.PHONE)
+    except NotImplementedError:  # before mission 5
         facts = []
-    return Conversation(system_prompt(facts))
+    return [{"role": "system", "content": system_prompt(accounts.me(), facts)}]
+
+
+def compact_if_built(messages: list[dict]) -> list[dict]:
+    try:
+        return compact(messages, config.CONTEXT_BUDGET)
+    except NotImplementedError:  # before mission 5
+        return messages
 
 
 def main() -> None:
-    settings = load_settings()
-    llm = build_llm(settings)
     simple = "--simple" in sys.argv
-    conv = new_conversation()
-    print(f"provider={settings.provider}  mode={'simple chat' if simple else 'agent'}  (/quit to leave)")
+    log_in()
+    messages = new_conversation()
+    print(f"\nmodel: {config.PROVIDER}   mode: {'simple chat' if simple else 'agent'}   (/quit to leave)")
 
     while True:
         try:
@@ -43,27 +65,27 @@ def main() -> None:
         if text == "/quit":
             break
         if text == "/messages":
-            print(json.dumps(conv.messages, ensure_ascii=False, indent=2))
+            print(json.dumps(messages, ensure_ascii=False, indent=2))
             continue
         if text == "/tokens":
-            print(f"{len(conv.messages)} messages, about {estimate_tokens(conv.messages)} tokens")
+            print(f"{len(messages)} messages, about {estimate_tokens(messages)} tokens")
             continue
         if text == "/forget":
-            conv = new_conversation()
-            print("(history cleared: the model now knows nothing about this conversation)")
+            messages = new_conversation()
+            print("(a new messages array: the model now knows nothing about this conversation)")
             continue
 
         try:
             if simple:
-                answer = chat_once(conv, llm, text)
+                answer = chat_once(messages, text)
             else:
-                try:
-                    answer = run_turn(conv, llm, text, budget=settings.context_budget)
-                except NotImplementedError as e:
-                    print(f"  (agent loop not ready yet: {e}; falling back to plain chat)")
-                    answer = chat_once(conv, llm, text)
-        except NotImplementedError as e:
-            print(f"  (not built yet: {e}. Open the file and follow the MISSION comments.)")
+                messages = compact_if_built(messages)
+                answer = run_turn(messages, text)
+        except NotImplementedError as error:
+            print(f"  (not built yet: {error}. Open the file and follow the MISSION comments.)")
+            continue
+        except RuntimeError as error:
+            print(f"  (error: {error})")
             continue
         print(f"agent> {answer}")
 
