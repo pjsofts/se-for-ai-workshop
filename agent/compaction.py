@@ -27,13 +27,20 @@ def transcript(messages: list[dict]) -> str:
 
 def compact(messages: list[dict], budget: int, keep_last: int = 6) -> list[dict]:
     """Return a shorter messages array if this one is over the budget."""
-    # MISSION 5c (about 14 lines):
-    #   1. llm.estimate_tokens(messages) <= budget  -> return messages (the same list)
-    #   2. cut = len(messages) - keep_last
-    #      move cut back while messages[cut] is not a "user" message
-    #      (so a tool call is never separated from its result); cut <= 1 -> return messages
-    #   3. system, _, earlier_summary = messages[0]["content"].partition(MARKER)
-    #   4. summary = llm.chat([{"role": "system", "content": SUMMARY_PROMPT},
-    #                          {"role": "user", "content": earlier_summary + "\n" + transcript(messages[1:cut])}])["content"]
-    #   5. return [{"role": "system", "content": system + MARKER + summary}] + messages[cut:]
-    raise NotImplementedError("mission 5: compact")
+    if llm.estimate_tokens(messages) <= budget:
+        return messages
+
+    # Cut just before a user message, so a tool call is never separated from its result.
+    cut = len(messages) - keep_last
+    while cut > 1 and messages[cut]["role"] != "user":
+        cut -= 1
+    if cut <= 1:
+        return messages
+
+    system, _, earlier_summary = messages[0]["content"].partition(MARKER)
+    request = [
+        {"role": "system", "content": SUMMARY_PROMPT},
+        {"role": "user", "content": earlier_summary + "\n" + transcript(messages[1:cut])},
+    ]
+    summary = llm.chat(request)["content"]
+    return [{"role": "system", "content": system + MARKER + summary}] + messages[cut:]

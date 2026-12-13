@@ -24,15 +24,14 @@ def read_all() -> dict:
 
 def load(phone: str) -> list[str]:
     """The facts we saved about this customer."""
-    # MISSION 5a: read_all() gives {phone: [facts]}. Return this phone's facts, or [] if there are none.
-    raise NotImplementedError("mission 5: memory.load")
+    return read_all().get(phone, [])
 
 
 def save(phone: str, fact: str) -> None:
     """Add a fact about this customer (no duplicates) and write the file."""
-    # MISSION 5b (about 6 lines):
-    #   everyone = read_all()
-    #   add the fact to everyone[phone] (make the list if it isn't there; skip a fact that is already in it)
-    #   config.RUNTIME.mkdir(exist_ok=True)
-    #   write everyone to memory_file() as JSON (ensure_ascii=False keeps Persian readable)
-    raise NotImplementedError("mission 5: memory.save")
+    everyone = read_all()
+    facts = everyone.setdefault(phone, [])
+    if fact not in facts:
+        facts.append(fact)
+    config.RUNTIME.mkdir(exist_ok=True)
+    memory_file().write_text(json.dumps(everyone, ensure_ascii=False, indent=2), encoding="utf-8")
