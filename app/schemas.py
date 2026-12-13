@@ -1,14 +1,20 @@
 """Contracts at the boundary: the shapes that cross between layers."""
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
 class Ticket(BaseModel):
-    """Exercise 1: write the contract.
+    """The contract between the model and the rest of the code.
 
-    TODO: category (billing, network, sim, other), urgency (low, medium, high)
-    and a short summary. Use Literal so an invented value fails validation.
+    Literal turns "the model invented a category" from a silent bug
+    into a validation error.
     """
+
+    category: Literal["billing", "network", "sim", "other"]
+    urgency: Literal["low", "medium", "high"]
+    summary: str = Field(max_length=200)
 
 
 class TriageRequest(BaseModel):
